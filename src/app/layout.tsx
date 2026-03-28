@@ -14,9 +14,14 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+/** Safe for `metadataBase`; invalid env must not crash `next build` on Vercel. */
 function siteUrlString() {
   const explicit = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  if (explicit) return explicit.replace(/\/$/, "");
+  if (explicit) {
+    const trimmed = explicit.replace(/\/$/, "");
+    if (/^https?:\/\//i.test(trimmed)) return trimmed;
+    return `https://${trimmed}`;
+  }
   const production = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
   if (production) return `https://${production}`;
   const deployment = process.env.VERCEL_URL?.trim();
@@ -24,8 +29,16 @@ function siteUrlString() {
   return "http://localhost:3000";
 }
 
+function metadataBaseUrl() {
+  try {
+    return new URL(siteUrlString());
+  } catch {
+    return new URL("http://localhost:3000");
+  }
+}
+
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrlString()),
+  metadataBase: metadataBaseUrl(),
   title: "Fresh-Route Engine · Logistics Dashboard",
   description: "AQI-aware route optimization and freshness preservation for cold-chain logistics.",
 };
